@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1412">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+<title>PingPod Scoreboard</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#0b1412;color:#effbf5;--muted:#aac1b8;--line:#30443c;--mint:#baf978}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation;color:inherit;background:#1c3029;border:1px solid var(--line);border-radius:12px;min-height:46px;padding:.55rem .9rem;font-weight:650}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mint);outline-offset:3px}button.primary{background:var(--mint);color:#15220a;border-color:transparent}button.ghost{background:transparent}a{color:var(--mint)}[hidden]{display:none!important}
+main{max-width:1280px;margin:auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header,nav,.toolbar,.meta,.game-line,.dialog-head{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}header,.meta,.dialog-head{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.2rem,3vw,1.6rem);letter-spacing:-.04em}h1 span{color:var(--mint)}.muted,.meta,.keys{color:var(--muted)}.meta{margin:1.25rem 0 .7rem;font-size:.94rem}.boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,20px)}
+.player{--accent:#baf978;background:radial-gradient(ellipse at 50% 0,#253a24,#15251f 75%);border:1px solid var(--line);border-radius:22px;display:grid;justify-items:center;align-content:center;padding:clamp(10px,2vw,22px);min-width:0;min-height:clamp(245px,51vh,555px)}.player.second{--accent:#a7d7fe;background:radial-gradient(ellipse at 50% 0,#233944,#14262b 75%)}.player.serving{border-color:var(--accent)}.player h2{font-size:clamp(1rem,3.4vw,2.3rem);overflow-wrap:anywhere;text-align:center;line-height:1.05}.serve{min-height:2em;margin-top:.45rem;font-weight:750;color:var(--accent);font-size:.87rem}.points{font-size:clamp(5rem,min(22vw,31vh),17rem);line-height:.91;letter-spacing:-.075em;font-weight:830;font-variant-numeric:tabular-nums;padding-right:.075em}.points.long{font-size:clamp(2rem,min(8vw,14vh),8rem);letter-spacing:-.035em;overflow-wrap:anywhere;max-width:100%}.games{margin:.75rem 0;color:var(--muted);font-weight:650}.score-buttons{display:flex;gap:.45rem;width:100%;max-width:270px}.score-buttons .add{flex:1;background:var(--accent);color:#101a16;border-color:transparent}.score-buttons .minus{min-width:48px}.toolbar{margin:.85rem 0;justify-content:space-between}.game-line{margin-top:.65rem}.game-result{background:#192a24;border:1px solid var(--line);border-radius:8px;padding:.35rem .65rem;font-variant-numeric:tabular-nums}kbd{background:#20352c;padding:.05em .35em;border-radius:4px;font:inherit;color:#e5f4ec}.keys{font-size:.88rem;line-height:1.6}.notice{margin:.6rem 0;color:#ffd792}
+dialog{width:min(650px,calc(100% - 24px));max-height:calc(100% - 30px);padding:clamp(14px,3vw,26px);border:1px solid var(--line);border-radius:20px;background:#13221d;color:inherit}dialog::backdrop{background:#000a}.dialog-head{margin-bottom:1rem}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;margin:1rem 0}label{display:grid;gap:.35rem}input,select{width:100%;min-height:46px;color:inherit;background:#0d1714;border:1px solid var(--line);border-radius:8px;padding:.5rem}.records{display:grid;gap:.65rem;margin:.7rem 0 1.2rem}.record{padding:.75rem;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}.record p{margin-top:.3rem}.table-wrap{overflow:auto;margin:.7rem 0}table{border-collapse:collapse;width:100%;text-align:right;font-size:.94rem}th,td{padding:.55rem;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:530px){header{align-items:flex-start}nav{gap:.35rem}nav button{padding:.4rem .56rem}.meta{margin-top:.8rem}.player{border-radius:15px}.score-buttons{gap:.3rem}.score-buttons button{padding:.4rem}.games{font-size:.9rem}}
+@media(max-height:540px) and (orientation:landscape){.meta{margin-top:.6rem}.player{min-height:180px}.points{font-size:clamp(3rem,23vh,8rem)}.serve,.games{margin:.15rem 0}.toolbar{margin:.5rem 0}}
+</style>
+</head>
+<body>
+<main>
+<header><h1><span>PingPod</span> Scoreboard</h1><nav aria-label="Scoreboard controls"><button class="ghost" id="fullscreen">Fullscreen</button><button class="ghost" id="history">History &amp; stats</button><button id="setup">New match</button></nav></header>
+<div class="meta"><span id="format"></span><span id="status"></span></div>
+<section class="boards" aria-label="Live score">
+  <article class="player" id="panel0"><h2 id="name0"></h2><p class="serve" id="serve0"></p><div class="points" id="points0">0</div><p class="games" id="games0"></p><div class="score-buttons"><button class="minus" id="minus0">−</button><button class="add" id="plus0">+ Point</button></div></article>
+  <article class="player second" id="panel1"><h2 id="name1"></h2><p class="serve" id="serve1"></p><div class="points" id="points1">0</div><p class="games" id="games1"></p><div class="score-buttons"><button class="minus" id="minus1">−</button><button class="add" id="plus1">+ Point</button></div></article>
+</section>
+<div class="toolbar"><button id="undo">Undo point</button><button class="primary" id="next" hidden>Next game</button></div>
+<div id="gamesLog" class="game-line" aria-label="Completed games"></div>
+<p class="keys"><kbd>A</kbd> / <kbd>Q</kbd> Player 1 ± · <kbd>K</kbd> / <kbd>P</kbd> Player 2 ± · <kbd>Z</kbd> Undo</p>
+<p class="notice" id="storageWarning" hidden>Storage is unavailable. Scores will last only while this page stays open.</p>
+<p class="sr-only" id="announcement" role="status"></p>
+
+<dialog id="setupDialog" aria-labelledby="setupTitle">
+<div class="dialog-head"><h2 id="setupTitle">New match</h2><button id="closeSetup" type="button">Close</button></div>
+<form id="setupForm">
+<p class="notice" id="discard" hidden>Starting a new match will replace your unfinished match.</p>
+<div class="form-grid">
+<label>Player 1<input id="input0" maxlength="32" required autocomplete="off"></label>
+<label>Player 2<input id="input1" maxlength="32" required autocomplete="off"></label>
+<label>Match format<select id="best"><option>3</option><option>5</option><option>7</option></select></label>
+<label>First serve<select id="first"><option value="0">Player 1</option><option value="1">Player 2</option></select></label>
+</div>
+<p id="setupError" class="notice" role="status"></p>
+<button class="primary" type="submit">Start match</button>
+</form>
+</dialog>
+
+<dialog id="historyDialog" aria-labelledby="historyTitle">
+<div class="dialog-head"><h2 id="historyTitle">History &amp; stats</h2><button id="closeHistory">Close</button></div>
+<p class="muted">Completed matches saved on this device.</p>
+<div class="records" id="records"></div>
+<h3>Player statistics</h3>
+<p class="muted">Totals across completed matches, grouped by player name.</p>
+<div id="statistics" class="table-wrap"></div>
+</dialog>
+
+<dialog id="displayDialog" aria-labelledby="displayTitle">
+<div class="dialog-head"><h2 id="displayTitle">Fullscreen on iPad</h2><button id="closeDisplay">Close</button></div>
+<p>In Safari, open the Share menu, choose Add to Home Screen, turn on Open as Web App if offered, then tap Add. Launch PingPod from its Home Screen icon.</p>
+</dialog>
+
+<script id="engine">
+const keyActions = {a: ['add', 0], k: ['add', 1], q: ['minus', 0], p: ['minus', 1], z: ['undo']};
+
+function newMatch(names = ['Player 1', 'Player 2'], best = 3, first = 0) {
+  return {id: Date.now().toString(36) + Math.random().toString(36).slice(2), names, best, first, games: [[]]};
+}
+
+function score(game) {
+  const points = [0, 0];
+  for (const player of game) points[player]++;
+  return points;
+}
+
+function gameWinner(points) {
+  const [left, right] = points;
+  if (Math.max(left, right) < 11 || Math.abs(left - right) < 2) return null;
+  return left > right ? 0 : 1;
+}
+
+function matchView(match) {
+  const games = match.games.map(score);
+  const wins = [0, 0];
+  const completed = games.filter(points => gameWinner(points) !== null);
+  for (const points of completed) wins[gameWinner(points)]++;
+  const matchWinner = wins.findIndex(total => total >= (match.best + 1) / 2);
+  const current = games[games.length - 1];
+  const winner = gameWinner(current);
+  const total = current[0] + current[1];
+  const swaps = total >= 20 ? 10 + total - 20 : Math.floor(total / 2);
+  const server = (match.first + games.length - 1 + swaps) % 2;
+  return {wins, completed, current, winner, matchWinner, server, gameNumber: games.length};
+}
+
+function applyAction(match, action, player) {
+  const game = match.games[match.games.length - 1];
+  const view = matchView(match);
+  switch (action) {
+    case 'add':
+      if (view.winner !== null) return false;
+      game.push(player);
+      return true;
+    case 'minus': {
+      const index = game.lastIndexOf(player);
+      if (index === -1) return false;
+      game.splice(index, 1);
+      const corrected = score(game);
+      const winner = gameWinner(corrected);
+      if (winner !== null && corrected[winner] > Math.max(11, corrected[1 - winner] + 2)) {
+        game.splice(game.lastIndexOf(winner), 1);
+      }
+      return true;
+    }
+    case 'undo':
+      if (game.length) game.pop();
+      else if (match.games.length > 1) {
+        match.games.pop();
+        match.games[match.games.length - 1].pop();
+      } else return false;
+      return true;
+    case 'next':
+      if (view.winner === null || view.matchWinner >= 0) return false;
+      match.games.push([]);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function updateHistory(history, match, view, now = new Date().toISOString()) {
+  const previous = history.find(record => record.id === match.id);
+  const others = history.filter(record => record.id !== match.id);
+  if (view.matchWinner < 0) return others;
+  return [{id: match.id, names: match.names, best: match.best, completed: view.completed,
+    wins: view.wins, winner: view.matchWinner, date: previous?.date ?? now}, ...others];
+}
+
+function playerStats(history) {
+  const players = new Map();
+  for (const match of history) {
+    match.names.forEach((name, index) => {
+      const key = name.toLowerCase();
+      const stats = players.get(key) ?? {name, played: 0, won: 0, gamesWon: 0, gamesPlayed: 0, points: 0};
+      stats.played++;
+      stats.won += Number(match.winner === index);
+      stats.gamesWon += match.wins[index];
+      stats.gamesPlayed += match.completed.length;
+      stats.points += match.completed.reduce((sum, game) => sum + game[index], 0);
+      players.set(key, stats);
+    });
+  }
+  return [...players.values()].sort((a, b) => b.won - a.won || a.name.localeCompare(b.name));
+}
+</script>
+<script>
+const byId = id => document.getElementById(id);
+const storeKey = 'pingpod-scoreboard-v1';
+const storageWarning = byId('storageWarning');
+let state = {match: newMatch(), history: []};
+try {
+  const saved = JSON.parse(localStorage.getItem(storeKey));
+  if (saved?.match && Array.isArray(saved.history)) state = saved;
+} catch {
+  storageWarning.hidden = false;
+}
+
+function save() {
+  try {
+    localStorage.setItem(storeKey, JSON.stringify(state));
+    storageWarning.hidden = true;
+  } catch {
+    storageWarning.hidden = false;
+  }
+}
+
+function element(tag, value, className) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+
+function render() {
+  const {match} = state;
+  const view = matchView(match);
+  const {wins, current, winner, matchWinner, server, gameNumber, completed} = view;
+  const live = winner === null;
+  const tiedLate = Math.min(...current) >= 10;
+  let status = 'Game ' + gameNumber;
+  if (matchWinner >= 0) status = match.names[matchWinner] + ' wins the match';
+  else if (!live) status += ' · ' + match.names[winner] + ' wins';
+  else if (tiedLate) status += current[0] === current[1] ? ' · Deuce' : ' · Game point';
+  else if (Math.max(...current) === 10) status += ' · Game point';
+  byId('format').textContent = 'Best of ' + match.best + ' · To 11, win by 2';
+  byId('status').textContent = status;
+  match.names.forEach((name, i) => {
+    const serving = live && i === server;
+    byId('name' + i).textContent = name;
+    byId('panel' + i).classList.toggle('serving', serving);
+    byId('serve' + i).textContent = serving ? '● SERVING' : '';
+    const points = byId('points' + i);
+    points.textContent = current[i];
+    points.classList.toggle('long', current[i] >= 1000);
+    byId('games' + i).textContent = wins[i] + (wins[i] === 1 ? ' game won' : ' games won');
+    byId('minus' + i).disabled = current[i] === 0;
+    byId('plus' + i).disabled = !live;
+    byId('minus' + i).setAttribute('aria-label', 'Remove a point from ' + name);
+    byId('plus' + i).setAttribute('aria-label', 'Add a point for ' + name);
+  });
+  byId('undo').disabled = gameNumber === 1 && current[0] + current[1] === 0;
+  byId('next').hidden = live || matchWinner >= 0;
+  byId('gamesLog').replaceChildren(...completed.map((points, i) =>
+    element('span', 'G' + (i + 1) + ' · ' + points.join('–'), 'game-result')));
+  byId('announcement').textContent = status + '. ' + current.join(' to ') +
+    (live ? '. Serving: ' + match.names[server] : '');
+}
+
+function perform(action, player) {
+  if (!applyAction(state.match, action, player)) return;
+  state.history = updateHistory(state.history, state.match, matchView(state.match));
+  save();
+  render();
+}
+
+for (const i of [0, 1]) {
+  byId('plus' + i).onclick = () => perform('add', i);
+  byId('minus' + i).onclick = () => perform('minus', i);
+}
+byId('undo').onclick = () => perform('undo');
+byId('next').onclick = () => perform('next');
+document.addEventListener('keydown', event => {
+  if (event.repeat || event.isComposing || event.ctrlKey || event.altKey || event.metaKey ||
+      document.querySelector('dialog[open]') || event.target.closest?.('input,textarea,select,[contenteditable]')) return;
+  const action = keyActions[event.key.toLowerCase()];
+  if (!Array.isArray(action)) return;
+  event.preventDefault();
+  perform(...action);
+});
+
+const setup = byId('setupDialog');
+const historyDialog = byId('historyDialog');
+const display = byId('displayDialog');
+byId('closeSetup').onclick = () => setup.close();
+byId('closeHistory').onclick = () => historyDialog.close();
+byId('closeDisplay').onclick = () => display.close();
+byId('setup').onclick = () => {
+  const {match} = state;
+  match.names.forEach((name, i) => { byId('input' + i).value = name; });
+  byId('best').value = match.best;
+  byId('first').value = match.first;
+  byId('setupError').textContent = '';
+  byId('discard').hidden = matchView(match).matchWinner >= 0 || !match.games.some(game => game.length);
+  setup.showModal();
+};
+byId('setupForm').onsubmit = event => {
+  event.preventDefault();
+  const names = [byId('input0').value.trim(), byId('input1').value.trim()];
+  if (!names.every(Boolean) || names[0].toLowerCase() === names[1].toLowerCase()) {
+    byId('setupError').textContent = 'Enter two different player names.';
+    return;
+  }
+  state.match = newMatch(names, Number(byId('best').value), Number(byId('first').value));
+  save();
+  setup.close();
+  render();
+};
+
+byId('history').onclick = () => {
+  const records = byId('records');
+  records.replaceChildren();
+  for (const match of state.history) {
+    const card = element('article', '', 'record');
+    card.append(element('strong', match.names.join(' vs. ') + ' · ' + match.wins.join('–')));
+    card.append(element('p', match.names[match.winner] + ' won · Best of ' + match.best +
+      ' · ' + new Date(match.date).toLocaleDateString(), 'muted'));
+    card.append(element('p', match.completed.map(points => points.join('–')).join(' · ')));
+    records.append(card);
+  }
+  const stats = byId('statistics');
+  stats.replaceChildren();
+  if (!state.history.length) records.append(element('p', 'No completed matches yet.'));
+  else {
+    const table = document.createElement('table');
+    const head = table.createTHead().insertRow();
+    for (const label of ['Player', 'Matches', 'Wins', 'Win %', 'Games won', 'Points']) {
+      const heading = element('th', label);
+      heading.scope = 'col';
+      head.append(heading);
+    }
+    const body = table.createTBody();
+    for (const player of playerStats(state.history)) {
+      const row = body.insertRow();
+      const heading = element('th', player.name);
+      heading.scope = 'row';
+      row.append(heading);
+      for (const value of [player.played, player.won, Math.round(player.won / player.played * 100) + '%',
+        player.gamesWon + '/' + player.gamesPlayed, player.points]) row.insertCell().textContent = value;
+    }
+    stats.append(table);
+  }
+  historyDialog.showModal();
+};
+
+const fullButton = byId('fullscreen');
+fullButton.hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+fullButton.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    display.showModal();
+  }
+};
+document.addEventListener('fullscreenchange', () => {
+  fullButton.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+});
+render();
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline setup failed', error));
+}
+</script>
+</main>
+</body>
+</html>
