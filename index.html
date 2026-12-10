@@ -43,8 +43,8 @@ dialog{width:min(650px,calc(100% - 24px));max-height:calc(100% - 30px);padding:c
 <label>Player 1<input id="input0" maxlength="32" required autocomplete="off"></label>
 <label>Player 2<input id="input1" maxlength="32" required autocomplete="off"></label>
 <label>Match format<select id="best"><option>3</option><option>5</option><option>7</option></select></label>
-<label>First serve<select id="first"><option value="0">Player 1</option><option value="1">Player 2</option></select></label>
-<label>Serving rule<select id="servingRule" aria-describedby="servingHelp"><option value="standard">Standard</option><option value="sucker">Sucker’s rule</option></select></label>
+<label id="firstField">First serve<select id="first"><option value="0">Player 1</option><option value="1">Player 2</option></select></label>
+<label>Serving rule<select id="servingRule" aria-describedby="servingHelp"><option value="standard">Standard</option><option value="sucker">Sucker’s rule</option><option value="random">Random each rally</option></select></label>
 </div>
 <p class="muted" id="servingHelp">With Sucker’s rule, the trailing player serves when their opponent is one point from winning.</p>
 <p id="setupError" class="notice" role="status"></p>
@@ -86,6 +86,15 @@ function gameWinner(points) {
   return left > right ? 0 : 1;
 }
 
+function randomServer(seed, gameIndex, rallyIndex) {
+  // Mix the match seed with the rally position so undo and reload return the same pick.
+  let value = seed ^ Math.imul(gameIndex + 1, 0x9e3779b1);
+  value ^= Math.imul(rallyIndex + 1, 0x85ebca6b);
+  value = Math.imul(value ^ (value >>> 16), 0x7feb352d);
+  value = Math.imul(value ^ (value >>> 15), 0x846ca68b);
+  return (value ^ (value >>> 16)) & 1;
+}
+
 function matchView(match) {
   const games = match.games.map(score);
   const wins = [0, 0];
@@ -100,7 +109,11 @@ function matchView(match) {
   const gamePoint = winner === null && current.some((points, player) =>
     points >= 10 && points > current[1 - player]);
   const suckerServing = Boolean(match.suckerRule && gamePoint);
-  const server = suckerServing ? Number(current[1] < current[0]) : regularServer;
+  let server = regularServer;
+  if (suckerServing) server = Number(current[1] < current[0]);
+  if (Number.isInteger(match.randomServeSeed)) {
+    server = randomServer(match.randomServeSeed, games.length - 1, total);
+  }
   return {wins, completed, current, winner, matchWinner, server, gamePoint, suckerServing,
     gameNumber: games.length};
 }
@@ -205,7 +218,8 @@ function render() {
   else if (gamePoint) status += suckerServing ? ' · Game point · Sucker’s serve' : ' · Game point';
   else if (tiedLate) status += ' · Deuce';
   byId('format').textContent = 'Best of ' + match.best + ' · To 11, win by 2' +
-    (match.suckerRule ? ' · Sucker’s rule' : '');
+    (match.suckerRule ? ' · Sucker’s rule' : '') +
+    (Number.isInteger(match.randomServeSeed) ? ' · Random serve' : '');
   byId('status').textContent = status;
   match.names.forEach((name, i) => {
     const serving = live && i === server;
@@ -257,12 +271,22 @@ const display = byId('displayDialog');
 byId('closeSetup').onclick = () => setup.close();
 byId('closeHistory').onclick = () => historyDialog.close();
 byId('closeDisplay').onclick = () => display.close();
+const servingRule = byId('servingRule');
+function renderServingSetup() {
+  const random = servingRule.value === 'random';
+  byId('firstField').hidden = random;
+  byId('servingHelp').textContent = random
+    ? 'The scoreboard randomly picks the server for every rally, including the first.'
+    : 'With Sucker’s rule, the trailing player serves when their opponent is one point from winning.';
+}
+servingRule.onchange = renderServingSetup;
 byId('setup').onclick = () => {
   const {match} = state;
   match.names.forEach((name, i) => { byId('input' + i).value = name; });
   byId('best').value = match.best;
   byId('first').value = match.first;
-  byId('servingRule').value = 'standard';
+  servingRule.value = 'standard';
+  renderServingSetup();
   byId('setupError').textContent = '';
   byId('discard').hidden = matchView(match).matchWinner >= 0 || !match.games.some(game => game.length);
   setup.showModal();
@@ -275,7 +299,10 @@ byId('setupForm').onsubmit = event => {
     return;
   }
   state.match = newMatch(names, Number(byId('best').value), Number(byId('first').value),
-    byId('servingRule').value === 'sucker');
+    servingRule.value === 'sucker');
+  if (servingRule.value === 'random') {
+    state.match.randomServeSeed = crypto.getRandomValues(new Uint32Array(1))[0];
+  }
   save();
   setup.close();
   render();

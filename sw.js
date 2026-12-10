@@ -1,5 +1,5 @@
 const prefix = 'pingpod-scoreboard:' + self.registration.scope + ':';
-const cacheName = prefix + 'v2';
+const cacheName = prefix + 'v3';
 const shell = ['./index.html', './manifest.webmanifest', './icon.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
