@@ -44,7 +44,9 @@ dialog{width:min(650px,calc(100% - 24px));max-height:calc(100% - 30px);padding:c
 <label>Player 2<input id="input1" maxlength="32" required autocomplete="off"></label>
 <label>Match format<select id="best"><option>3</option><option>5</option><option>7</option></select></label>
 <label>First serve<select id="first"><option value="0">Player 1</option><option value="1">Player 2</option></select></label>
+<label>Serving rule<select id="servingRule" aria-describedby="servingHelp"><option value="standard">Standard</option><option value="sucker">Sucker’s rule</option></select></label>
 </div>
+<p class="muted" id="servingHelp">With Sucker’s rule, the trailing player serves when their opponent is one point from winning.</p>
 <p id="setupError" class="notice" role="status"></p>
 <button class="primary" type="submit">Start match</button>
 </form>
@@ -67,8 +69,9 @@ dialog{width:min(650px,calc(100% - 24px));max-height:calc(100% - 30px);padding:c
 <script id="engine">
 const keyActions = {a: ['add', 0], k: ['add', 1], q: ['minus', 0], p: ['minus', 1], z: ['undo']};
 
-function newMatch(names = ['Player 1', 'Player 2'], best = 3, first = 0) {
-  return {id: Date.now().toString(36) + Math.random().toString(36).slice(2), names, best, first, games: [[]]};
+function newMatch(names = ['Player 1', 'Player 2'], best = 3, first = 0, suckerRule = false) {
+  return {id: Date.now().toString(36) + Math.random().toString(36).slice(2), names, best, first,
+    suckerRule, games: [[]]};
 }
 
 function score(game) {
@@ -93,8 +96,13 @@ function matchView(match) {
   const winner = gameWinner(current);
   const total = current[0] + current[1];
   const swaps = total >= 20 ? 10 + total - 20 : Math.floor(total / 2);
-  const server = (match.first + games.length - 1 + swaps) % 2;
-  return {wins, completed, current, winner, matchWinner, server, gameNumber: games.length};
+  const regularServer = (match.first + games.length - 1 + swaps) % 2;
+  const gamePoint = winner === null && current.some((points, player) =>
+    points >= 10 && points > current[1 - player]);
+  const suckerServing = Boolean(match.suckerRule && gamePoint);
+  const server = suckerServing ? Number(current[1] < current[0]) : regularServer;
+  return {wins, completed, current, winner, matchWinner, server, gamePoint, suckerServing,
+    gameNumber: games.length};
 }
 
 function applyAction(match, action, player) {
@@ -188,15 +196,16 @@ function element(tag, value, className) {
 function render() {
   const {match} = state;
   const view = matchView(match);
-  const {wins, current, winner, matchWinner, server, gameNumber, completed} = view;
+  const {wins, current, winner, matchWinner, server, gameNumber, completed, gamePoint, suckerServing} = view;
   const live = winner === null;
   const tiedLate = Math.min(...current) >= 10;
   let status = 'Game ' + gameNumber;
   if (matchWinner >= 0) status = match.names[matchWinner] + ' wins the match';
   else if (!live) status += ' · ' + match.names[winner] + ' wins';
-  else if (tiedLate) status += current[0] === current[1] ? ' · Deuce' : ' · Game point';
-  else if (Math.max(...current) === 10) status += ' · Game point';
-  byId('format').textContent = 'Best of ' + match.best + ' · To 11, win by 2';
+  else if (gamePoint) status += suckerServing ? ' · Game point · Sucker’s serve' : ' · Game point';
+  else if (tiedLate) status += ' · Deuce';
+  byId('format').textContent = 'Best of ' + match.best + ' · To 11, win by 2' +
+    (match.suckerRule ? ' · Sucker’s rule' : '');
   byId('status').textContent = status;
   match.names.forEach((name, i) => {
     const serving = live && i === server;
@@ -253,6 +262,7 @@ byId('setup').onclick = () => {
   match.names.forEach((name, i) => { byId('input' + i).value = name; });
   byId('best').value = match.best;
   byId('first').value = match.first;
+  byId('servingRule').value = 'standard';
   byId('setupError').textContent = '';
   byId('discard').hidden = matchView(match).matchWinner >= 0 || !match.games.some(game => game.length);
   setup.showModal();
@@ -264,7 +274,8 @@ byId('setupForm').onsubmit = event => {
     byId('setupError').textContent = 'Enter two different player names.';
     return;
   }
-  state.match = newMatch(names, Number(byId('best').value), Number(byId('first').value));
+  state.match = newMatch(names, Number(byId('best').value), Number(byId('first').value),
+    byId('servingRule').value === 'sucker');
   save();
   setup.close();
   render();

@@ -24,6 +24,7 @@ Open `index.html` on a computer for a quick demo with a keyboard or the on-scree
 
 - Choose **New match** to enter player names, choose best of 3, 5 or 7, and specify who serves first. The scoreboard starts with Player 1 serving in a best-of-3 match.
 - Games are to 11, win by two. First serve alternates by game. Serve switches every two points and every point from 10–10. Tap **Next game** when both players are ready.
+- To use **Sucker’s rule**, select it under **Serving rule** in **New match**. The trailing player serves every rally while their opponent is one point from winning a game. At a tie, regular rotation resumes. This setting applies to every game in that match. Standard serving is the default.
 - The minus keys remove the latest point from the selected player in the displayed game. The red **undo** keys remove the latest remaining point. Immediately after **Next game**, undo can reopen the previous game for a correction.
 - If removing a point from the loser of a finished deuce game means the game should have ended one rally sooner, the scoreboard also removes the winner's extra point. For example, correcting 12–10 on the losing side gives 11–9.
 - Completed matches appear automatically in **History & stats**. Correcting the match-winning point updates both history and stats. Finished matches and active scores are stored locally in the browser or installed web app. Keep using the same installed app and URL to access that data. Clearing its storage removes records.
